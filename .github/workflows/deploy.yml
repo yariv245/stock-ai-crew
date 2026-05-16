@@ -1,0 +1,33 @@
+name: Deploy to Proxmox Homelab
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch: # Allows manual trigger
+
+jobs:
+  deploy:
+    # This assumes you have configured a self-hosted GitHub Actions runner on your Proxmox VM/LXC
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Create .env file from GitHub Secrets
+        run: |
+          echo "OLLAMA_URL=${{ secrets.OLLAMA_URL }}" > .env
+          echo "OLLAMA_MODEL=${{ secrets.OLLAMA_MODEL }}" >> .env
+          echo "OLLAMA_MODEL_FAST=${{ secrets.OLLAMA_MODEL_FAST }}" >> .env
+          echo "POSTGRES_URL=${{ secrets.POSTGRES_URL }}" >> .env
+          echo "REDIS_URL=${{ secrets.REDIS_URL }}" >> .env
+          echo "NEWS_API_KEY=${{ secrets.NEWS_API_KEY }}" >> .env
+
+      - name: Build and Deploy with Docker Compose
+        run: |
+          docker compose down
+          docker compose up -d --build
+
+      - name: Clean up unused Docker images
+        run: docker image prune -f
