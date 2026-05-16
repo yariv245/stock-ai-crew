@@ -1,0 +1,68 @@
+import os
+import asyncpg
+import asyncio
+from crewai.tools import tool
+
+def run_async(coro):
+    try:
+        loop = asyncio.get_running_loop()
+    except RuntimeError:
+        loop = None
+        
+    if loop and loop.is_running():
+        # We're already inside an event loop, run in a separate thread
+        import threading
+        result = None
+        exception = None
+        def thread_worker():
+            nonlocal result, exception
+            try:
+                new_loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(new_loop)
+                result = new_loop.run_until_complete(coro)
+                new_loop.close()
+            except Exception as e:
+                exception = e
+                
+        t = threading.Thread(target=thread_worker)
+        t.start()
+        t.join()
+        if exception:
+            raise exception
+        return result
+    else:
+        return asyncio.run(coro)
+
+@tool("Save Analysis Results")
+def save_analysis_results(symbol: str, report: str, sentiment: str, signal: str, confidence: float) -> str:
+    """Saves the final stock analysis report, sentiment, signal, and confidence to the PostgreSQL database."""
+    async def _save():
+        try:
+            postgres_url = os.getenv("POSTGRES_URL")
+            if not postgres_url:
+                return "POSTGRES_URL environment variable is missing"
+            
+            conn = await asyncpg.connect(postgres_url)
+            try:
+                await conn.execute(
+                    '''
+                    INSERT INTO analysis_results (symbol, report, sentiment, created_at)
+                    VALUES ($1, $2, $3, NOW())
+                    ''',
+                    symbol, report, sentiment
+                )
+                
+                await conn.execute(
+                    '''
+                    INSERT INTO signals (symbol, signal, confidence, created_at)
+                    VALUES ($1, $2, $3, NOW())
+                    ''',
+                    symbol, signal, confidence
+                )
+            finally:
+                await conn.close()
+            return f"Successfully saved results for {symbol} to database."
+        except Exception as e:
+            return f"Failed to save results for {symbol} to database: {str(e)}"
+
+    return run_async(_save())

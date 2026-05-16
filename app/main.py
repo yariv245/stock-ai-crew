@@ -1,0 +1,95 @@
+import os
+import asyncpg
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel
+from crew import run_stock_analysis_crew
+import logging
+
+# Configure structured logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
+logger = logging.getLogger(__name__)
+
+app = FastAPI(title="Stock Analysis CrewAI Service")
+
+class RunRequest(BaseModel):
+    symbol: str
+
+async def get_db_connection():
+    postgres_url = os.getenv("POSTGRES_URL")
+    if not postgres_url:
+        raise ValueError("POSTGRES_URL environment variable is missing")
+    return await asyncpg.connect(postgres_url)
+
+@app.post("/run")
+async def run_analysis(req: RunRequest):
+    logger.info(f"Starting analysis for {req.symbol}")
+    try:
+        # Run crew synchronous kickoff in thread pool to not block asyncio loop
+        import asyncio
+        loop = asyncio.get_running_loop()
+        result = await loop.run_in_executor(None, run_stock_analysis_crew, req.symbol)
+        logger.info(f"Completed analysis for {req.symbol}")
+        return {"status": "success", "result": result}
+    except Exception as e:
+        logger.error(f"Error during analysis for {req.symbol}: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.post("/run-watchlist")
+async def run_watchlist():
+    logger.info("Starting analysis for watchlist")
+    try:
+        conn = await get_db_connection()
+        try:
+            rows = await conn.fetch("SELECT symbol FROM watchlist")
+            symbols = [row['symbol'] for row in rows]
+        finally:
+            await conn.close()
+            
+        results = []
+        import asyncio
+        loop = asyncio.get_running_loop()
+        for sym in symbols:
+            logger.info(f"Analyzing watchlist symbol: {sym}")
+            try:
+                res = await loop.run_in_executor(None, run_stock_analysis_crew, sym)
+                results.append({"symbol": sym, "status": "success", "result": res})
+            except Exception as e:
+                logger.error(f"Failed analysis for {sym}: {e}")
+                results.append({"symbol": sym, "status": "error", "error": str(e)})
+                
+        return {"status": "completed", "results": results}
+    except Exception as e:
+        logger.error(f"Watchlist execution failed: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+@app.get("/health")
+async def health_check():
+    health_status = {"status": "ok", "postgres": "unknown", "ollama": "unknown"}
+    
+    # Check Postgres
+    try:
+        conn = await get_db_connection()
+        await conn.close()
+        health_status["postgres"] = "connected"
+    except Exception as e:
+        health_status["postgres"] = f"error: {str(e)}"
+        health_status["status"] = "degraded"
+        
+    # Check Ollama
+    try:
+        import requests
+        ollama_url = os.getenv("OLLAMA_URL", "http://192.168.0.135:11434")
+        response = requests.get(ollama_url)
+        if response.status_code == 200:
+            health_status["ollama"] = "connected"
+        else:
+            health_status["ollama"] = f"error: status code {response.status_code}"
+            health_status["status"] = "degraded"
+    except Exception as e:
+        health_status["ollama"] = f"error: {str(e)}"
+        health_status["status"] = "degraded"
+        
+    return health_status
