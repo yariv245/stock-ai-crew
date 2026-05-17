@@ -1,13 +1,12 @@
 import os
-from crewai import Agent
-from langchain_ollama import ChatOllama
+from crewai import Agent, LLM
 from tools.market_tools import get_current_price_and_volume, get_recent_news, get_basic_fundamentals, get_technical_indicators
 from tools.db_tools import save_analysis_results
 
 def get_llm(model_env_var="OLLAMA_MODEL"):
     ollama_url = os.getenv("OLLAMA_URL", "http://192.168.0.135:11434")
     model_name = os.getenv(model_env_var, "mistral:7b-instruct-q4_K_M")
-    return ChatOllama(model=model_name, base_url=ollama_url)
+    return LLM(model=f"ollama/{model_name}", base_url=ollama_url)
 
 def create_researcher() -> Agent:
     return Agent(
