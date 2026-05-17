@@ -5,7 +5,7 @@ from tools.db_tools import save_analysis_results
 
 def get_llm(model_env_var="OLLAMA_MODEL"):
     ollama_url = os.getenv("OLLAMA_URL", "http://192.168.0.135:11434")
-    model_name = os.getenv(model_env_var, "mistral:7b-instruct-q4_K_M")
+    model_name = os.getenv(model_env_var, "llama3.1:8b")
     return LLM(model=f"ollama/{model_name}", base_url=ollama_url)
 
 def create_researcher() -> Agent:
