@@ -60,13 +60,17 @@ def get_basic_fundamentals(symbol: str) -> str:
         
         calendar = ticker.calendar
         earnings_date = 'N/A'
-        # yfinance calendar logic can vary based on the version, handle safely
-        if calendar is not None and hasattr(calendar, 'empty') and not calendar.empty:
-            # check if it's a DataFrame
-            if isinstance(calendar, pd.DataFrame) and 'Earnings Date' in calendar.columns:
-                 earnings_date = calendar.iloc[0].get('Earnings Date', 'N/A')
+        
+        if calendar is not None:
+            if isinstance(calendar, pd.DataFrame) and not calendar.empty and 'Earnings Date' in calendar.columns:
+                earnings_date = calendar.iloc[0].get('Earnings Date', 'N/A')
             elif isinstance(calendar, dict):
-                 earnings_date = calendar.get('Earnings Date', 'N/A')
+                # In newer yfinance versions, calendar is a dict where values might be lists
+                val = calendar.get('Earnings Date', 'N/A')
+                if isinstance(val, list) and len(val) > 0:
+                    earnings_date = val[0]
+                else:
+                    earnings_date = val
                 
         return f"Symbol: {symbol}\nP/E Ratio: {pe_ratio}\nMarket Cap: {market_cap}\nEarnings Date: {earnings_date}"
     except Exception as e:
