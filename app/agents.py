@@ -1,11 +1,15 @@
 import os
+import logging
 from crewai import Agent, LLM
 from tools.market_tools import get_current_price_and_volume, get_recent_news, get_basic_fundamentals, get_technical_indicators
 from tools.db_tools import save_analysis_results
 
-def get_llm(model_env_var="OLLAMA_MODEL"):
+logger = logging.getLogger(__name__)
+
+def get_llm(model_env_var="OLLAMA_MODEL", agent_role="Unknown"):
     ollama_url = os.getenv("OLLAMA_URL", "http://192.168.0.135:11434")
     model_name = os.getenv(model_env_var, "llama3.1:8b")
+    logger.info(f"Agent '{agent_role}' configured to use model: {model_name}")
     return LLM(model=f"ollama/{model_name}", base_url=ollama_url)
 
 def create_researcher() -> Agent:
@@ -17,7 +21,7 @@ def create_researcher() -> Agent:
         allow_delegation=False,
         max_iter=5,
         tools=[get_current_price_and_volume, get_recent_news, get_basic_fundamentals],
-        llm=get_llm("OLLAMA_MODEL_FAST") # Uses fast model for data gathering
+        llm=get_llm("OLLAMA_MODEL_FAST", "Senior Stock Market Researcher") # Uses fast model for data gathering
     )
 
 def create_analyst() -> Agent:
@@ -29,7 +33,7 @@ def create_analyst() -> Agent:
         allow_delegation=False,
         max_iter=5,
         tools=[get_technical_indicators],
-        llm=get_llm("OLLAMA_MODEL") # Uses deep analysis model
+        llm=get_llm("OLLAMA_MODEL", "Technical and Fundamental Analyst") # Uses deep analysis model
     )
 
 def create_reporter() -> Agent:
@@ -41,5 +45,5 @@ def create_reporter() -> Agent:
         allow_delegation=False,
         max_iter=5,
         tools=[save_analysis_results],
-        llm=get_llm("OLLAMA_MODEL") # Uses deep analysis model
+        llm=get_llm("OLLAMA_MODEL", "Investment Strategist and Reporter") # Uses deep analysis model
     )
