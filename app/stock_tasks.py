@@ -10,8 +10,18 @@ class ReportOutput(BaseModel):
 
 def research_task(agent, symbol: str) -> Task:
     return Task(
-        description=f"Gather the current price, volume, recent news, and basic fundamentals for {symbol}.",
-        expected_output=f"A comprehensive summary of the current market data, fundamentals, and recent news for {symbol}.",
+        description=(
+            f"You MUST use your tools to gather real data for {symbol}. "
+            f"Step 1: Call 'Get Current Price and Volume' with symbol='{symbol}'. "
+            f"Step 2: Call 'Get Recent News Headlines' with symbol='{symbol}'. "
+            f"Step 3: Call 'Get Basic Fundamentals' with symbol='{symbol}'. "
+            f"Compile ALL tool outputs into your final answer. "
+            f"Do NOT make up or estimate any numbers."
+        ),
+        expected_output=(
+            f"Real market data for {symbol} with actual price, volume, "
+            f"fundamentals, and news from the tools."
+        ),
         agent=agent
     )
 

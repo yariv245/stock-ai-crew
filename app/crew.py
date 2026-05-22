@@ -21,6 +21,14 @@ def run_stock_analysis_crew(symbol: str) -> dict:
 
     result = crew.kickoff(inputs={'symbol': symbol})
     
+    raw_output = getattr(result, 'raw', str(result))
+    placeholder_patterns = ['$ABC', '$XYZ', 'XXXXXXX', '[Headline', '[link to']
+    has_placeholders = any(p in raw_output for p in placeholder_patterns)
+    
+    if has_placeholders:
+        import logging
+        logging.getLogger(__name__).warning(f"Analysis for {symbol} contains placeholder data — tools may not have been called!")
+    
     if hasattr(result, 'pydantic') and result.pydantic:
         return result.pydantic.model_dump()
     elif hasattr(result, 'to_dict'):

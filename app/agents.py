@@ -15,6 +15,7 @@ def create_researcher() -> Agent:
         backstory="An expert financial data aggregator with a keen eye for recent developments and market movements.",
         verbose=True,
         allow_delegation=False,
+        max_iter=5,
         tools=[get_current_price_and_volume, get_recent_news, get_basic_fundamentals],
         llm=get_llm("OLLAMA_MODEL_FAST") # Uses fast model for data gathering
     )
@@ -26,6 +27,7 @@ def create_analyst() -> Agent:
         backstory="A seasoned quantitative and qualitative analyst who combines technical indicators with fundamental news to predict price action.",
         verbose=True,
         allow_delegation=False,
+        max_iter=5,
         tools=[get_technical_indicators],
         llm=get_llm("OLLAMA_MODEL") # Uses deep analysis model
     )
@@ -37,6 +39,7 @@ def create_reporter() -> Agent:
         backstory="A concise, pragmatic investment strategist who provides clear BUY/HOLD/SELL signals and structured reports.",
         verbose=True,
         allow_delegation=False,
+        max_iter=5,
         tools=[save_analysis_results],
         llm=get_llm("OLLAMA_MODEL") # Uses deep analysis model
     )
