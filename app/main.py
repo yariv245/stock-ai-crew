@@ -20,8 +20,13 @@ logging.getLogger("httpx").setLevel(logging.WARNING)
 logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 logger = logging.getLogger(__name__)
+logger.info("FastAPI Stock Analysis CrewAI Service module loaded and logging initialized.")
 
 app = FastAPI(title="Stock Analysis CrewAI Service")
+
+@app.on_event("startup")
+async def startup_event():
+    logger.info("Stock Analysis CrewAI Service has fully started up and is ready to accept requests.")
 
 class RunRequest(BaseModel):
     symbol: str
