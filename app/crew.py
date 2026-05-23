@@ -19,6 +19,7 @@ def run_stock_analysis_crew(symbol: str) -> dict:
         verbose=True
     )
 
+
     result = crew.kickoff(inputs={'symbol': symbol})
     
     raw_output = getattr(result, 'raw', str(result))
