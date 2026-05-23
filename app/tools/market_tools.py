@@ -3,29 +3,41 @@ import pandas as pd
 import pandas_ta as ta
 import requests
 import os
+import logging
 from crewai.tools import tool
+
+logger = logging.getLogger(__name__)
 
 @tool("Get Current Price and Volume")
 def get_current_price_and_volume(symbol: str) -> str:
-    """Gets the current stock price and trading volume for a given symbol."""
+    """Gets the current stock price and trading volume for a given symbol. You MUST call this tool — do not skip it."""
+    logger.info(f"🔧 TOOL CALLED: get_current_price_and_volume('{symbol}')")
     try:
         ticker = yf.Ticker(symbol)
         data = ticker.history(period="1d")
         if data.empty:
+            logger.warning(f"No price data returned by yfinance for {symbol}")
             return f"No price data found for {symbol}"
         
         current_price = data['Close'].iloc[-1]
         volume = data['Volume'].iloc[-1]
-        return f"Symbol: {symbol}\nPrice: ${current_price:.2f}\nVolume: {volume}"
+        # Include the company name to prevent ticker misidentification
+        company_name = ticker.info.get('shortName', symbol)
+        result = f"Symbol: {symbol}\nCompany: {company_name}\nPrice: ${current_price:.2f}\nVolume: {volume:,}"
+        logger.info(f"🔧 TOOL RESULT for {symbol}: Price=${current_price:.2f}, Volume={volume:,}")
+        return result
     except Exception as e:
+        logger.error(f"🔧 TOOL ERROR: get_current_price_and_volume('{symbol}'): {e}")
         return f"Error fetching price/volume for {symbol}: {str(e)}"
 
 @tool("Get Recent News Headlines")
 def get_recent_news(symbol: str) -> str:
-    """Gets the 5 most recent news headlines for a given stock symbol using NewsAPI."""
+    """Gets the 5 most recent news headlines for a given stock symbol using NewsAPI. You MUST call this tool — do not skip it."""
+    logger.info(f"🔧 TOOL CALLED: get_recent_news('{symbol}')")
     try:
         api_key = os.getenv("NEWS_API_KEY")
         if not api_key:
+            logger.error("NEWS_API_KEY environment variable not set")
             return "NEWS_API_KEY environment variable not set."
         
         url = f"https://newsapi.org/v2/everything?q={symbol}&sortBy=publishedAt&pageSize=5&apiKey={api_key}"
@@ -34,29 +46,36 @@ def get_recent_news(symbol: str) -> str:
         data = response.json()
         
         if data.get('status') != 'ok':
-            return f"Error from NewsAPI: {data.get('message', 'Unknown error')}"
+            msg = f"Error from NewsAPI: {data.get('message', 'Unknown error')}"
+            logger.warning(f"🔧 TOOL WARNING: {msg}")
+            return msg
             
         articles = data.get('articles', [])
         if not articles:
+            logger.info(f"🔧 TOOL RESULT: No recent news found for {symbol}")
             return f"No recent news found for {symbol}."
             
         news_text = "Recent News:\n"
         for i, article in enumerate(articles, 1):
             news_text += f"{i}. {article.get('title')} ({article.get('publishedAt')[:10]})\n"
-            
+        
+        logger.info(f"🔧 TOOL RESULT: Found {len(articles)} news articles for {symbol}")
         return news_text
     except Exception as e:
+        logger.error(f"🔧 TOOL ERROR: get_recent_news('{symbol}'): {e}")
         return f"Error fetching news for {symbol}: {str(e)}"
 
 @tool("Get Basic Fundamentals")
 def get_basic_fundamentals(symbol: str) -> str:
-    """Gets basic fundamentals (P/E ratio, Market Cap, Earnings Date) for a symbol."""
+    """Gets basic fundamentals (P/E ratio, Market Cap, Earnings Date) for a symbol. You MUST call this tool — do not skip it."""
+    logger.info(f"🔧 TOOL CALLED: get_basic_fundamentals('{symbol}')")
     try:
         ticker = yf.Ticker(symbol)
         info = ticker.info
         
         pe_ratio = info.get('trailingPE', 'N/A')
         market_cap = info.get('marketCap', 'N/A')
+        company_name = info.get('shortName', symbol)
         
         calendar = ticker.calendar
         earnings_date = 'N/A'
@@ -71,18 +90,23 @@ def get_basic_fundamentals(symbol: str) -> str:
                     earnings_date = val[0]
                 else:
                     earnings_date = val
-                
-        return f"Symbol: {symbol}\nP/E Ratio: {pe_ratio}\nMarket Cap: {market_cap}\nEarnings Date: {earnings_date}"
+        
+        result = f"Symbol: {symbol}\nCompany: {company_name}\nP/E Ratio: {pe_ratio}\nMarket Cap: {market_cap}\nEarnings Date: {earnings_date}"
+        logger.info(f"🔧 TOOL RESULT for {symbol}: P/E={pe_ratio}, MarketCap={market_cap}")
+        return result
     except Exception as e:
+        logger.error(f"🔧 TOOL ERROR: get_basic_fundamentals('{symbol}'): {e}")
         return f"Error fetching fundamentals for {symbol}: {str(e)}"
 
 @tool("Calculate Technical Indicators")
 def get_technical_indicators(symbol: str) -> str:
-    """Calculates RSI, MACD, Bollinger Bands, and SMAs for a symbol."""
+    """Calculates RSI, MACD, Bollinger Bands, and SMAs for a symbol. You MUST call this tool — do not skip it."""
+    logger.info(f"🔧 TOOL CALLED: get_technical_indicators('{symbol}')")
     try:
         ticker = yf.Ticker(symbol)
         df = ticker.history(period="1y")
         if df.empty:
+            logger.warning(f"No historical data for {symbol}")
             return f"No historical data to calculate indicators for {symbol}"
             
         # Calculate RSI
@@ -111,7 +135,7 @@ def get_technical_indicators(symbol: str) -> str:
         support = recent_data['Low'].min()
         resistance = recent_data['High'].max()
         
-        return (f"Technical Indicators for {symbol}:\n"
+        result = (f"Technical Indicators for {symbol}:\n"
                 f"RSI (14): {rsi_14}\n"
                 f"MACD: {macd} (Signal: {macd_signal})\n"
                 f"Bollinger Bands: Lower={bb_lower}, Mid={bb_mid}, Upper={bb_upper}\n"
@@ -119,5 +143,8 @@ def get_technical_indicators(symbol: str) -> str:
                 f"SMA 200: {sma_200}\n"
                 f"Recent Support: {support}\n"
                 f"Recent Resistance: {resistance}")
+        logger.info(f"🔧 TOOL RESULT for {symbol}: RSI={rsi_14}, MACD={macd}, Support={support}, Resistance={resistance}")
+        return result
     except Exception as e:
+        logger.error(f"🔧 TOOL ERROR: get_technical_indicators('{symbol}'): {e}")
         return f"Error calculating technical indicators for {symbol}: {str(e)}"

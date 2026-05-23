@@ -1,7 +1,10 @@
 import os
 import asyncpg
 import asyncio
+import logging
 from crewai.tools import tool
+
+logger = logging.getLogger(__name__)
 
 def run_async(coro):
     try:
@@ -35,11 +38,13 @@ def run_async(coro):
 
 @tool("Save Analysis Results")
 def save_analysis_results(symbol: str, report: str, sentiment: str, signal: str, confidence: float) -> str:
-    """Saves the final stock analysis report, sentiment, signal, and confidence to the PostgreSQL database."""
+    """Saves the final stock analysis report, sentiment, signal, and confidence to the PostgreSQL database. You MUST call this tool to persist the analysis."""
+    logger.info(f"🔧 TOOL CALLED: save_analysis_results(symbol='{symbol}', sentiment='{sentiment}', signal='{signal}', confidence={confidence})")
     async def _save():
         try:
             postgres_url = os.getenv("POSTGRES_URL")
             if not postgres_url:
+                logger.error("POSTGRES_URL environment variable is missing")
                 return "POSTGRES_URL environment variable is missing"
             
             conn = await asyncpg.connect(postgres_url)
@@ -61,8 +66,10 @@ def save_analysis_results(symbol: str, report: str, sentiment: str, signal: str,
                 )
             finally:
                 await conn.close()
+            logger.info(f"🔧 TOOL RESULT: Successfully saved results for {symbol} to database")
             return f"Successfully saved results for {symbol} to database."
         except Exception as e:
+            logger.error(f"🔧 TOOL ERROR: save_analysis_results('{symbol}'): {e}")
             return f"Failed to save results for {symbol} to database: {str(e)}"
 
     return run_async(_save())
