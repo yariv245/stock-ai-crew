@@ -4,12 +4,21 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from crew import run_stock_analysis_crew
 import logging
+import sys
 
 # Configure structured logging
 logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+    handlers=[logging.StreamHandler(sys.stdout)]
 )
+
+# Ensure the root logger and specific libraries are set to correct levels
+logging.getLogger().setLevel(logging.INFO)
+logging.getLogger("crewai").setLevel(logging.INFO)
+logging.getLogger("httpx").setLevel(logging.WARNING)
+logging.getLogger("httpcore").setLevel(logging.WARNING)
+
 logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Stock Analysis CrewAI Service")
