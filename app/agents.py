@@ -28,7 +28,7 @@ def create_researcher() -> Agent:
         allow_delegation=False,
         max_iter=10,
         tools=[get_current_price_and_volume, get_recent_news, get_basic_fundamentals],
-        llm=get_llm("OLLAMA_MODEL_FAST", "Senior Stock Market Researcher")
+        llm=get_llm("OLLAMA_MODEL", "Senior Stock Market Researcher")
     )
 
 def create_analyst() -> Agent:
