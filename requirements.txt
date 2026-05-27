@@ -5,7 +5,7 @@ crewai[tools]
 langchain-ollama
 yfinance
 pandas
-pandas-ta
+
 asyncpg
 redis
 pydantic
