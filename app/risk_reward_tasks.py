@@ -13,7 +13,9 @@ def create_risk_reward_task(agent, symbol: str) -> Task:
             f"Step 2: Call the 'Calculate Stop-Loss/Take-Profit Levels' tool with symbol='{symbol}'. "
             f"Step 3: Call the 'Calculate Sharpe Ratio' tool with symbol='{symbol}'. "
             f"Step 4: Call the 'Calculate Sortino Ratio' tool with symbol='{symbol}'. "
-            f"Step 5: Call the 'Save Risk Analysis Results' tool with symbol='{symbol}' "
+            f"Step 5: Call the 'Calculate Maximum Drawdown' tool with symbol='{symbol}'. "
+            f"Step 6: Call the 'Calculate Value at Risk' tool with symbol='{symbol}'. "
+            f"Step 7: Call the 'Save Risk Analysis Results' tool with symbol='{symbol}' "
             f"and analysis=<your compiled analysis text>. "
             f"Compile ALL tool outputs into your final answer. "
             f"Do NOT make up or estimate any numbers. "
@@ -26,7 +28,9 @@ def create_risk_reward_task(agent, symbol: str) -> Task:
             f"2) Real stop-loss and take-profit levels from the tool. "
             f"3) Actual Sharpe ratio from the tool. "
             f"4) Actual Sortino ratio from the tool. "
-            f"5) Confirmation of database save from the tool. "
+            f"5) Actual max drawdown from the tool. "
+            f"6) Actual Value at Risk (VaR) from the tool. "
+            f"7) Confirmation of database save from the tool. "
             f"All numbers must come directly from tool outputs — no placeholders."
         ),
         agent=agent,

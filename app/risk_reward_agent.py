@@ -6,6 +6,8 @@ from tools.financial_tools import (
     calculate_stop_loss_take_profit,
     calculate_sharpe_ratio,
     calculate_sortino_ratio,
+    calculate_max_drawdown,
+    calculate_value_at_risk,
 )
 from tools.db_tools import save_risk_analysis
 
@@ -25,12 +27,14 @@ def create_risk_reward_agent() -> Agent:
         ),
         verbose=True,
         allow_delegation=False,
-        max_iter=10,
+        max_iter=15,
         tools=[
             calculate_upside_downside_ratio,
             calculate_stop_loss_take_profit,
             calculate_sharpe_ratio,
             calculate_sortino_ratio,
+            calculate_max_drawdown,
+            calculate_value_at_risk,
             save_risk_analysis,
         ],
         llm=get_llm("OLLAMA_MODEL", "Risk and Reward Analyst")
