@@ -3,6 +3,9 @@ import asyncpg
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from crew import run_stock_analysis_crew
+from crewai import Crew, Process
+from risk_reward_agent import create_risk_reward_agent
+from risk_reward_tasks import create_risk_reward_task
 import logging
 import sys
 
@@ -37,6 +40,35 @@ async def get_db_connection():
         raise ValueError("POSTGRES_URL environment variable is missing")
     return await asyncpg.connect(postgres_url)
 
+def _run_risk_reward_if_needed(symbol: str, result: dict) -> dict:
+    """Run the risk/reward Mini-Crew if the signal is BUY or HOLD."""
+    signal = result.get('signal', 'HOLD').upper()
+    if signal not in ('BUY', 'HOLD'):
+        return result
+
+    logger.info(f"Signal for {symbol} is {signal} — running risk/reward analysis")
+    risk_agent = create_risk_reward_agent()
+    risk_task = create_risk_reward_task(risk_agent, symbol)
+    risk_crew = Crew(
+        agents=[risk_agent],
+        tasks=[risk_task],
+        process=Process.sequential,
+        verbose=True
+    )
+    risk_result = risk_crew.kickoff(inputs={'symbol': symbol})
+
+    raw = getattr(risk_result, 'raw', str(risk_result))
+    if hasattr(risk_result, 'pydantic') and risk_result.pydantic:
+        parsed = risk_result.pydantic.model_dump()
+        risk_text = parsed.get('analysis', raw)
+    else:
+        risk_text = raw
+
+    report = result.get('report', '')
+    result['report'] = f"{report}\n\n--- Risk & Reward Analysis ---\n{risk_text}"
+    logger.info(f"Risk/reward analysis appended for {symbol}")
+    return result
+
 @app.post("/run")
 async def run_analysis(req: RunRequest):
     logger.info(f"Starting analysis for {req.symbol}")
@@ -45,6 +77,7 @@ async def run_analysis(req: RunRequest):
         import asyncio
         loop = asyncio.get_running_loop()
         result = await loop.run_in_executor(None, run_stock_analysis_crew, req.symbol)
+        result = _run_risk_reward_if_needed(req.symbol, result)
         logger.info(f"Completed analysis for {req.symbol}")
         return {"status": "success", "result": result}
     except Exception as e:
@@ -69,6 +102,7 @@ async def run_watchlist():
             logger.info(f"Analyzing watchlist symbol: {sym}")
             try:
                 res = await loop.run_in_executor(None, run_stock_analysis_crew, sym)
+                res = _run_risk_reward_if_needed(sym, res)
                 results.append({"symbol": sym, "status": "success", "result": res})
             except Exception as e:
                 logger.error(f"Failed analysis for {sym}: {e}")
