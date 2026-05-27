@@ -2,9 +2,21 @@ import os
 import asyncpg
 import asyncio
 import logging
+from pydantic import BaseModel, Field
 from crewai.tools import tool
 
 logger = logging.getLogger(__name__)
+
+class SaveAnalysisArgs(BaseModel):
+    symbol: str = Field(..., description="The stock ticker symbol (e.g., 'TSLA').")
+    report: str = Field(..., description="The full analysis report text.")
+    sentiment: str = Field(..., description="The sentiment, e.g., 'Bullish' or 'Bearish' or 'Neutral'.")
+    signal: str = Field(..., description="The trading signal, e.g., 'BUY', 'HOLD', or 'SELL'.")
+    confidence: float = Field(..., description="A confidence score between 0.0 and 1.0.")
+
+class SaveRiskAnalysisArgs(BaseModel):
+    symbol: str = Field(..., description="The stock ticker symbol (e.g., 'TSLA').")
+    analysis: str = Field(..., description="The full compiled risk analysis text including tool outputs.")
 
 def run_async(coro):
     try:
@@ -36,7 +48,7 @@ def run_async(coro):
     else:
         return asyncio.run(coro)
 
-@tool("Save Analysis Results")
+@tool("Save Analysis Results", args_schema=SaveAnalysisArgs)
 def save_analysis_results(symbol: str, report: str, sentiment: str, signal: str, confidence: float) -> str:
     """Saves the final stock analysis report, sentiment, signal, and confidence to the PostgreSQL database. You MUST call this tool to persist the analysis."""
     logger.info(f"🔧 TOOL CALLED: save_analysis_results(symbol='{symbol}', sentiment='{sentiment}', signal='{signal}', confidence={confidence})")
@@ -74,7 +86,7 @@ def save_analysis_results(symbol: str, report: str, sentiment: str, signal: str,
 
     return run_async(_save())
 
-@tool("Save Risk Analysis Results")
+@tool("Save Risk Analysis Results", args_schema=SaveRiskAnalysisArgs)
 def save_risk_analysis(symbol: str, analysis: str) -> str:
     """Saves the risk/reward analysis results to the PostgreSQL database. You MUST call this tool to persist risk metrics."""
     logger.info(f"🔧 TOOL CALLED: save_risk_analysis(symbol='{symbol}')")

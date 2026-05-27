@@ -1,13 +1,21 @@
 import yfinance as yf
 import numpy as np
+import logging
+from pydantic import BaseModel, Field
 from crewai.tools import tool
 
-@tool("Calculate Upside/Downside Ratio")
+logger = logging.getLogger(__name__)
+
+class SymbolArgs(BaseModel):
+    symbol: str = Field(..., description="The stock ticker symbol (e.g., 'TSLA').")
+
+@tool("Calculate Upside/Downside Ratio", args_schema=SymbolArgs)
 def calculate_upside_downside_ratio(symbol: str) -> str:
     """
     Calculates the upside/downside ratio for a given stock symbol.
     This is a measure of the potential profit to potential loss.
     """
+    logger.info(f"🔧 TOOL CALLED: calculate_upside_downside_ratio('{symbol}')")
     try:
         ticker = yf.Ticker(symbol)
         hist = ticker.history(period="1y")
@@ -32,11 +40,12 @@ def calculate_upside_downside_ratio(symbol: str) -> str:
     except Exception as e:
         return f"Error calculating upside/downside ratio for {symbol}: {str(e)}"
 
-@tool("Calculate Stop-Loss/Take-Profit Levels")
+@tool("Calculate Stop-Loss/Take-Profit Levels", args_schema=SymbolArgs)
 def calculate_stop_loss_take_profit(symbol: str, risk_reward_ratio: float = 2.0) -> str:
     """
     Calculates suggested stop-loss and take-profit levels based on recent volatility.
     """
+    logger.info(f"🔧 TOOL CALLED: calculate_stop_loss_take_profit('{symbol}')")
     try:
         ticker = yf.Ticker(symbol)
         hist = ticker.history(period="3mo")
@@ -63,11 +72,12 @@ def calculate_stop_loss_take_profit(symbol: str, risk_reward_ratio: float = 2.0)
     except Exception as e:
         return f"Error calculating stop-loss/take-profit for {symbol}: {str(e)}"
 
-@tool("Calculate Sharpe Ratio")
+@tool("Calculate Sharpe Ratio", args_schema=SymbolArgs)
 def calculate_sharpe_ratio(symbol: str, risk_free_rate: float = 0.02) -> str:
     """
     Calculates the Sharpe Ratio for a given stock, a measure of risk-adjusted return.
     """
+    logger.info(f"🔧 TOOL CALLED: calculate_sharpe_ratio('{symbol}')")
     try:
         ticker = yf.Ticker(symbol)
         hist = ticker.history(period="1y")
@@ -88,11 +98,12 @@ def calculate_sharpe_ratio(symbol: str, risk_free_rate: float = 0.02) -> str:
     except Exception as e:
         return f"Error calculating Sharpe Ratio for {symbol}: {str(e)}"
 
-@tool("Calculate Sortino Ratio")
+@tool("Calculate Sortino Ratio", args_schema=SymbolArgs)
 def calculate_sortino_ratio(symbol: str, risk_free_rate: float = 0.02) -> str:
     """
     Calculates the Sortino Ratio, a variation of the Sharpe Ratio that only considers downside volatility.
     """
+    logger.info(f"🔧 TOOL CALLED: calculate_sortino_ratio('{symbol}')")
     try:
         ticker = yf.Ticker(symbol)
         hist = ticker.history(period="1y")
