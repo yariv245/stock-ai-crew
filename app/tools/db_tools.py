@@ -48,7 +48,7 @@ def run_async(coro):
     else:
         return asyncio.run(coro)
 
-@tool("Save Analysis Results", args_schema=SaveAnalysisArgs)
+@tool("Save Analysis Results")
 def save_analysis_results(symbol: str, report: str, sentiment: str, signal: str, confidence: float) -> str:
     """Saves the final stock analysis report, sentiment, signal, and confidence to the PostgreSQL database. You MUST call this tool to persist the analysis."""
     logger.info(f"🔧 TOOL CALLED: save_analysis_results(symbol='{symbol}', sentiment='{sentiment}', signal='{signal}', confidence={confidence})")
@@ -86,7 +86,7 @@ def save_analysis_results(symbol: str, report: str, sentiment: str, signal: str,
 
     return run_async(_save())
 
-@tool("Save Risk Analysis Results", args_schema=SaveRiskAnalysisArgs)
+@tool("Save Risk Analysis Results")
 def save_risk_analysis(symbol: str, analysis: str) -> str:
     """Saves the risk/reward analysis results to the PostgreSQL database. You MUST call this tool to persist risk metrics."""
     logger.info(f"🔧 TOOL CALLED: save_risk_analysis(symbol='{symbol}')")

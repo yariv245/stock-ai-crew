@@ -9,7 +9,7 @@ logger = logging.getLogger(__name__)
 class SymbolArgs(BaseModel):
     symbol: str = Field(..., description="The stock ticker symbol (e.g., 'TSLA').")
 
-@tool("Calculate Upside/Downside Ratio", args_schema=SymbolArgs)
+@tool("Calculate Upside/Downside Ratio")
 def calculate_upside_downside_ratio(symbol: str) -> str:
     """
     Calculates the upside/downside ratio for a given stock symbol.
@@ -40,7 +40,7 @@ def calculate_upside_downside_ratio(symbol: str) -> str:
     except Exception as e:
         return f"Error calculating upside/downside ratio for {symbol}: {str(e)}"
 
-@tool("Calculate Stop-Loss/Take-Profit Levels", args_schema=SymbolArgs)
+@tool("Calculate Stop-Loss/Take-Profit Levels")
 def calculate_stop_loss_take_profit(symbol: str, risk_reward_ratio: float = 2.0) -> str:
     """
     Calculates suggested stop-loss and take-profit levels based on recent volatility.
@@ -72,7 +72,7 @@ def calculate_stop_loss_take_profit(symbol: str, risk_reward_ratio: float = 2.0)
     except Exception as e:
         return f"Error calculating stop-loss/take-profit for {symbol}: {str(e)}"
 
-@tool("Calculate Sharpe Ratio", args_schema=SymbolArgs)
+@tool("Calculate Sharpe Ratio")
 def calculate_sharpe_ratio(symbol: str, risk_free_rate: float = 0.02) -> str:
     """
     Calculates the Sharpe Ratio for a given stock, a measure of risk-adjusted return.
@@ -98,7 +98,7 @@ def calculate_sharpe_ratio(symbol: str, risk_free_rate: float = 0.02) -> str:
     except Exception as e:
         return f"Error calculating Sharpe Ratio for {symbol}: {str(e)}"
 
-@tool("Calculate Sortino Ratio", args_schema=SymbolArgs)
+@tool("Calculate Sortino Ratio")
 def calculate_sortino_ratio(symbol: str, risk_free_rate: float = 0.02) -> str:
     """
     Calculates the Sortino Ratio, a variation of the Sharpe Ratio that only considers downside volatility.
