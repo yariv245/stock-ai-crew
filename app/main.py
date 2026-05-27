@@ -40,7 +40,7 @@ async def get_db_connection():
         raise ValueError("POSTGRES_URL environment variable is missing")
     return await asyncpg.connect(postgres_url)
 
-def _run_risk_reward_if_needed(symbol: str, result: dict) -> dict:
+async def _run_risk_reward_if_needed(symbol: str, result: dict) -> dict:
     """Run the risk/reward Mini-Crew if the signal is BUY or HOLD."""
     signal = result.get('signal', 'HOLD').upper()
     if signal not in ('BUY', 'HOLD'):
@@ -55,7 +55,7 @@ def _run_risk_reward_if_needed(symbol: str, result: dict) -> dict:
         process=Process.sequential,
         verbose=True
     )
-    risk_result = risk_crew.kickoff(inputs={'symbol': symbol})
+    risk_result = await risk_crew.kickoff_async(inputs={'symbol': symbol})
 
     raw = getattr(risk_result, 'raw', str(risk_result))
     if hasattr(risk_result, 'pydantic') and risk_result.pydantic:
@@ -77,7 +77,7 @@ async def run_analysis(req: RunRequest):
         import asyncio
         loop = asyncio.get_running_loop()
         result = await loop.run_in_executor(None, run_stock_analysis_crew, req.symbol)
-        result = _run_risk_reward_if_needed(req.symbol, result)
+        result = await _run_risk_reward_if_needed(req.symbol, result)
         logger.info(f"Completed analysis for {req.symbol}")
         return {"status": "success", "result": result}
     except Exception as e:
@@ -102,7 +102,7 @@ async def run_watchlist():
             logger.info(f"Analyzing watchlist symbol: {sym}")
             try:
                 res = await loop.run_in_executor(None, run_stock_analysis_crew, sym)
-                res = _run_risk_reward_if_needed(sym, res)
+                res = await _run_risk_reward_if_needed(sym, res)
                 results.append({"symbol": sym, "status": "success", "result": res})
             except Exception as e:
                 logger.error(f"Failed analysis for {sym}: {e}")
