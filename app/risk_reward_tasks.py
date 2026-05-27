@@ -1,9 +1,7 @@
 from crewai import Task
 from pydantic import BaseModel, Field
 
-class RiskRewardTaskOutput(BaseModel):
-    symbol: str = Field(..., description="The stock symbol")
-    analysis: str = Field(..., description="The complete risk/reward analysis text")
+
 
 def create_risk_reward_task(agent, symbol: str) -> Task:
     return Task(
@@ -33,6 +31,5 @@ def create_risk_reward_task(agent, symbol: str) -> Task:
             f"7) Confirmation of database save from the tool. "
             f"All numbers must come directly from tool outputs — no placeholders."
         ),
-        agent=agent,
-        output_pydantic=RiskRewardTaskOutput
+        agent=agent
     )
