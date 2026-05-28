@@ -53,7 +53,8 @@ async def _run_risk_reward_if_needed(symbol: str, result: dict) -> dict:
         agents=[risk_agent],
         tasks=[risk_task],
         process=Process.sequential,
-        verbose=True
+        verbose=True,
+        memory=False,  # Disable Redis-backed memory to avoid connection errors
     )
     risk_result = await risk_crew.kickoff_async(inputs={'symbol': symbol})
 

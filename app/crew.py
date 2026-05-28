@@ -44,7 +44,8 @@ def run_stock_analysis_crew(symbol: str) -> dict:
         agents=[researcher, analyst, reporter],
         tasks=[task1, task2, task3],
         process=Process.sequential,
-        verbose=True
+        verbose=True,
+        memory=False,  # Disable Redis-backed memory to avoid connection errors
     )
 
     result = crew.kickoff(inputs={'symbol': symbol})
