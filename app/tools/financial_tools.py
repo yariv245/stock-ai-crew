@@ -84,9 +84,14 @@ def calculate_stop_loss_take_profit(symbol: str, risk_reward_ratio: float = 2.0)
         current_price = hist['Close'].iloc[-1]
 
         stop_loss = current_price - 2 * atr
-        take_profit = current_price + (risk_reward_ratio * 2 * atr)
+        if stop_loss <= 0:
+            logger.warning(f"Calculated stop-loss <= 0 ({stop_loss:.2f}) for {symbol} due to high ATR ({atr:.2f}). Capping stop-loss at 10% below current price.")
+            stop_loss = current_price * 0.90
+            stop_loss_pct = 10.0
+        else:
+            stop_loss_pct = (2 * atr / current_price) * 100
 
-        stop_loss_pct = (2 * atr / current_price) * 100
+        take_profit = current_price + (risk_reward_ratio * 2 * atr)
         take_profit_pct = (risk_reward_ratio * 2 * atr / current_price) * 100
 
         return (f"Stop-Loss: {stop_loss:.2f} ({stop_loss_pct:.1f}% below current), "
@@ -113,7 +118,11 @@ def calculate_sharpe_ratio(symbol: str) -> str:
         risk_free_rate = _get_risk_free_rate()
         excess_returns = daily_returns - (risk_free_rate / 252)
 
-        sharpe_ratio = np.mean(excess_returns) / np.std(excess_returns) * np.sqrt(252)
+        std_dev = np.std(excess_returns)
+        if std_dev == 0:
+            return f"Cannot calculate Sharpe Ratio for {symbol} as standard deviation of excess returns is zero."
+
+        sharpe_ratio = np.mean(excess_returns) / std_dev * np.sqrt(252)
 
         return f"Sharpe Ratio (1Y) for {symbol}: {sharpe_ratio:.2f} (risk-free rate: {risk_free_rate*100:.2f}%)"
     except Exception as e:

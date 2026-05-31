@@ -70,19 +70,39 @@ async def _run_risk_reward_if_needed(symbol: str, result: dict) -> dict:
     logger.info(f"Risk/reward analysis appended for {symbol}")
     return result
 
+def validate_ticker(symbol: str) -> bool:
+    """Validate if a ticker is valid and has historical price data."""
+    try:
+        import yfinance as yf
+        ticker = yf.Ticker(symbol)
+        hist = ticker.history(period="1d")
+        return not hist.empty
+    except Exception as e:
+        logger.warning(f"Error validating ticker symbol '{symbol}': {e}")
+        return False
+
 @app.post("/run")
 async def run_analysis(req: RunRequest):
-    logger.info(f"Starting analysis for {req.symbol}")
+    symbol = req.symbol.upper()
+    logger.info(f"Starting analysis for {symbol}")
+    if not validate_ticker(symbol):
+        logger.warning(f"Aborting analysis for '{symbol}': symbol is invalid or has no data.")
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid ticker symbol '{symbol}'. No price data found. Please verify the stock symbol."
+        )
     try:
         # Run crew synchronous kickoff in thread pool to not block asyncio loop
         import asyncio
         loop = asyncio.get_running_loop()
-        result = await loop.run_in_executor(None, run_stock_analysis_crew, req.symbol)
-        result = await _run_risk_reward_if_needed(req.symbol, result)
-        logger.info(f"Completed analysis for {req.symbol}")
+        result = await loop.run_in_executor(None, run_stock_analysis_crew, symbol)
+        result = await _run_risk_reward_if_needed(symbol, result)
+        logger.info(f"Completed analysis for {symbol}")
         return {"status": "success", "result": result}
+    except HTTPException:
+        raise
     except Exception as e:
-        logger.error(f"Error during analysis for {req.symbol}: {e}")
+        logger.error(f"Error during analysis for {symbol}: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/run-watchlist")
@@ -100,14 +120,19 @@ async def run_watchlist():
         import asyncio
         loop = asyncio.get_running_loop()
         for sym in symbols:
-            logger.info(f"Analyzing watchlist symbol: {sym}")
+            sym_upper = sym.upper()
+            logger.info(f"Analyzing watchlist symbol: {sym_upper}")
             try:
-                res = await loop.run_in_executor(None, run_stock_analysis_crew, sym)
-                res = await _run_risk_reward_if_needed(sym, res)
-                results.append({"symbol": sym, "status": "success", "result": res})
+                if not validate_ticker(sym_upper):
+                    logger.warning(f"Skipping watchlist symbol '{sym_upper}': no price data found.")
+                    results.append({"symbol": sym_upper, "status": "error", "error": f"No price data found for {sym_upper}"})
+                    continue
+                res = await loop.run_in_executor(None, run_stock_analysis_crew, sym_upper)
+                res = await _run_risk_reward_if_needed(sym_upper, res)
+                results.append({"symbol": sym_upper, "status": "success", "result": res})
             except Exception as e:
-                logger.error(f"Failed analysis for {sym}: {e}")
-                results.append({"symbol": sym, "status": "error", "error": str(e)})
+                logger.error(f"Failed analysis for {sym_upper}: {e}")
+                results.append({"symbol": sym_upper, "status": "error", "error": str(e)})
                 
         return {"status": "completed", "results": results}
     except Exception as e:
