@@ -3,9 +3,7 @@ import asyncpg
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from crew import run_stock_analysis_crew
-from crewai import Crew, Process
-from risk_reward_agent import create_risk_reward_agent
-from risk_reward_tasks import create_risk_reward_task
+from risk_reward_pipeline import run_risk_reward_pipeline
 import logging
 import sys
 
@@ -41,34 +39,9 @@ async def get_db_connection():
     return await asyncpg.connect(postgres_url)
 
 async def _run_risk_reward_if_needed(symbol: str, result: dict) -> dict:
-    """Run the risk/reward Mini-Crew if the signal is BUY or HOLD."""
+    """Delegates to the deterministic risk/reward pipeline (Phase 1-5)."""
     signal = result.get('signal', 'HOLD').upper()
-    if signal not in ('BUY', 'HOLD'):
-        return result
-
-    logger.info(f"Signal for {symbol} is {signal} — running risk/reward analysis")
-    risk_agent = create_risk_reward_agent()
-    risk_task = create_risk_reward_task(risk_agent, symbol)
-    risk_crew = Crew(
-        agents=[risk_agent],
-        tasks=[risk_task],
-        process=Process.sequential,
-        verbose=True,
-        memory=False,  # Disable Redis-backed memory to avoid connection errors
-    )
-    risk_result = await risk_crew.kickoff_async(inputs={'symbol': symbol})
-
-    raw = getattr(risk_result, 'raw', str(risk_result))
-    if hasattr(risk_result, 'pydantic') and risk_result.pydantic:
-        parsed = risk_result.pydantic.model_dump()
-        risk_text = parsed.get('analysis', raw)
-    else:
-        risk_text = raw
-
-    report = result.get('report', '')
-    result['report'] = f"{report}\n\n--- Risk & Reward Analysis ---\n{risk_text}"
-    logger.info(f"Risk/reward analysis appended for {symbol}")
-    return result
+    return await run_risk_reward_pipeline(symbol, signal, result)
 
 def validate_ticker(symbol: str) -> bool:
     """Validate if a ticker is valid and has historical price data."""
