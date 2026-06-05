@@ -17,7 +17,36 @@ PLACEHOLDER_PATTERNS = [
     "$X per share", "X.XX",
     "predefined scenarios", "fictional functions",
     "[pe_ratio", "[market_cap", "[reported_earning",
+    # Narration patterns — LLM describing tool calls instead of making them
+    "Calling tool...", "calling tool...",
+    "Response from `get_", "Response from `calculate_",
+    "JSON for this function call",
+    "function call with its proper arguments",
+    "here is a function call",
+    "Tool Response:",
 ]
+
+# Maps non-standard signal values the LLM might produce to valid ones
+_SIGNAL_ALIASES = {
+    "long":        "BUY",
+    "strong buy":  "BUY",
+    "buy":         "BUY",
+    "short":       "SELL",
+    "strong sell": "SELL",
+    "sell":        "SELL",
+    "hold":        "HOLD",
+    "neutral":     "HOLD",
+    "watch":       "HOLD",
+}
+
+# Maps non-standard sentiment values to valid ones
+_SENTIMENT_ALIASES = {
+    "bullish":  "Bullish",
+    "bearish":  "Bearish",
+    "neutral":  "Neutral",
+    "positive": "Bullish",
+    "negative": "Bearish",
+}
 
 def _has_placeholder_data(raw_output: str) -> bool:
     """Check if the output contains signs that tools were not actually called."""
@@ -30,11 +59,46 @@ def _has_placeholder_data(raw_output: str) -> bool:
         return True
     return False
 
+def _normalize_signal(signal: str) -> str:
+    """Normalize signal to BUY / SELL / HOLD. Defaults to HOLD if unrecognized."""
+    normalized = _SIGNAL_ALIASES.get(signal.strip().lower())
+    if normalized:
+        return normalized
+    upper = signal.strip().upper()
+    if upper in ("BUY", "SELL", "HOLD"):
+        return upper
+    logger.warning(f"⚠️ Unrecognized signal value '{signal}' — defaulting to HOLD")
+    return "HOLD"
+
+def _normalize_sentiment(sentiment: str) -> str:
+    """Normalize sentiment to Bullish / Bearish / Neutral."""
+    normalized = _SENTIMENT_ALIASES.get(sentiment.strip().lower())
+    if normalized:
+        return normalized
+    title = sentiment.strip().title()
+    if title in ("Bullish", "Bearish", "Neutral"):
+        return title
+    logger.warning(f"⚠️ Unrecognized sentiment value '{sentiment}' — defaulting to Neutral")
+    return "Neutral"
+
+def _validate_report(report: str, symbol: str) -> str:
+    """
+    Ensure the report has real content. Returns the report if valid,
+    or an empty string if it's a placeholder/dash/empty.
+    """
+    if not report or report.strip() in ("-", "—", "N/A", "n/a", "none", "None"):
+        logger.warning(
+            f"⚠️ Reporter produced an empty/placeholder report for {symbol} "
+            f"(value='{report}'). Report will be empty in output."
+        )
+        return ""
+    return report.strip()
+
 def run_stock_analysis_crew(symbol: str) -> dict:
     """Assembles and runs the CrewAI pipeline for the given symbol."""
     researcher = create_researcher()
-    analyst = create_analyst()
-    reporter = create_reporter()
+    analyst    = create_analyst()
+    reporter   = create_reporter()
 
     task1 = research_task(researcher, symbol)
     task2 = analysis_task(analyst, task1, symbol)
@@ -49,17 +113,18 @@ def run_stock_analysis_crew(symbol: str) -> dict:
     )
 
     result = crew.kickoff(inputs={'symbol': symbol})
-    
+
     raw_output = getattr(result, 'raw', str(result))
-    
+
     if _has_placeholder_data(raw_output):
         logger.warning(
-            f"⚠️ Analysis for {symbol} contains placeholder/fabricated data — "
+            f"⚠️ Analysis for {symbol} contains placeholder/fabricated data or tool-narration — "
             f"tools may not have been called! The model may not support function calling."
         )
 
     if hasattr(result, 'pydantic') and result.pydantic:
         result_dict = result.pydantic.model_dump()
+
         # Ensure the symbol matches what was requested (prevents LLY -> LYFT mixups)
         if result_dict.get('symbol', '').upper() != symbol.upper():
             logger.warning(
@@ -67,16 +132,33 @@ def run_stock_analysis_crew(symbol: str) -> dict:
                 f"Correcting to '{symbol}'."
             )
             result_dict['symbol'] = symbol
+
+        # Normalize signal — reject aliases like 'short', 'long', etc.
+        raw_signal = result_dict.get('signal', 'HOLD')
+        result_dict['signal'] = _normalize_signal(raw_signal)
+        if result_dict['signal'] != raw_signal:
+            logger.warning(f"⚠️ Signal normalized: '{raw_signal}' → '{result_dict['signal']}'")
+
+        # Normalize sentiment capitalization
+        raw_sentiment = result_dict.get('sentiment', 'Neutral')
+        result_dict['sentiment'] = _normalize_sentiment(raw_sentiment)
+        if result_dict['sentiment'] != raw_sentiment:
+            logger.warning(f"⚠️ Sentiment normalized: '{raw_sentiment}' → '{result_dict['sentiment']}'")
+
+        # Validate report is not empty or a placeholder
+        result_dict['report'] = _validate_report(result_dict.get('report', ''), symbol)
+
         return result_dict
+
     elif hasattr(result, 'to_dict'):
         return result.to_dict()
-    
+
     # Fallback if parsing fails
     logger.warning(f"⚠️ Could not parse structured output for {symbol}, using fallback")
     return {
-        "symbol": symbol,
-        "report": getattr(result, 'raw', str(result)),
-        "sentiment": "Unknown",
-        "signal": "HOLD",
+        "symbol":     symbol,
+        "report":     "",
+        "sentiment":  "Neutral",
+        "signal":     "HOLD",
         "confidence": 0.0
     }

@@ -4,6 +4,7 @@ import pandas_ta as ta
 import requests
 import os
 import logging
+from datetime import datetime, timedelta
 from crewai.tools import tool
 
 logger = logging.getLogger(__name__)
@@ -39,27 +40,48 @@ def get_recent_news(symbol: str) -> str:
         if not api_key:
             logger.error("NEWS_API_KEY environment variable not set")
             return "NEWS_API_KEY environment variable not set."
-        
-        url = f"https://newsapi.org/v2/everything?q={symbol}&sortBy=publishedAt&pageSize=5&apiKey={api_key}"
-        response = requests.get(url)
+
+        # Only fetch news from the last 7 days to avoid stale articles
+        from_date = (datetime.now() - timedelta(days=7)).strftime('%Y-%m-%d')
+        logger.info(f"🔧 TOOL: Fetching news for {symbol} from {from_date} onward")
+
+        url = (
+            f"https://newsapi.org/v2/everything"
+            f"?q={symbol}"
+            f"&from={from_date}"
+            f"&sortBy=publishedAt"
+            f"&pageSize=5"
+            f"&language=en"
+            f"&apiKey={api_key}"
+        )
+        response = requests.get(url, timeout=10)
         response.raise_for_status()
         data = response.json()
-        
+
         if data.get('status') != 'ok':
             msg = f"Error from NewsAPI: {data.get('message', 'Unknown error')}"
             logger.warning(f"🔧 TOOL WARNING: {msg}")
             return msg
-            
+
         articles = data.get('articles', [])
         if not articles:
-            logger.info(f"🔧 TOOL RESULT: No recent news found for {symbol}")
-            return f"No recent news found for {symbol}."
-            
-        news_text = "Recent News:\n"
+            logger.info(f"🔧 TOOL RESULT: No recent news found for {symbol} in the last 7 days")
+            return f"No recent news found for {symbol} in the last 7 days."
+
+        news_text = f"Recent News for {symbol} (last 7 days):\n"
         for i, article in enumerate(articles, 1):
-            news_text += f"{i}. {article.get('title')} ({article.get('publishedAt')[:10]})\n"
-        
-        logger.info(f"🔧 TOOL RESULT: Found {len(articles)} news articles for {symbol}")
+            date = article.get('publishedAt', '')[:10]
+            title = article.get('title', 'No title')
+            description = article.get('description') or ''
+            # Truncate description to keep context tight
+            if description and len(description) > 150:
+                description = description[:150] + '...'
+            news_text += f"{i}. [{date}] {title}"
+            if description:
+                news_text += f"\n   {description}"
+            news_text += "\n"
+
+        logger.info(f"🔧 TOOL RESULT: Found {len(articles)} news articles for {symbol} (from {from_date})")
         return news_text
     except Exception as e:
         logger.error(f"🔧 TOOL ERROR: get_recent_news('{symbol}'): {e}")

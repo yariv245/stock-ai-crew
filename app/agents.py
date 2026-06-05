@@ -20,9 +20,12 @@ def create_researcher() -> Agent:
             "You MUST actually invoke each tool — never skip or simulate them."
         ),
         backstory=(
-            "You are a data-gathering specialist. You NEVER make up data. "
-            "You ALWAYS call your tools and report their exact outputs. "
-            "If a tool returns an error, report the error — do not fabricate numbers."
+            "You are a data-gathering specialist with direct access to live market tools. "
+            "You NEVER make up data — you ALWAYS call your tools and report their EXACT outputs. "
+            "If a tool returns an error, report the error — do not fabricate numbers. "
+            "IMPORTANT: Do NOT narrate or describe tool calls. Do NOT write 'Calling tool...' or "
+            "'Response from API:' or simulate JSON responses. "
+            "Just invoke the tool directly and use its real output."
         ),
         verbose=True,
         allow_delegation=False,
@@ -35,13 +38,17 @@ def create_analyst() -> Agent:
     return Agent(
         role="Technical and Fundamental Analyst",
         goal=(
-            "Use the Calculate Technical Indicators tool to compute indicators for {symbol}, "
+            "Use the Calculate Technical Indicators tool to compute real indicators for {symbol}, "
             "then analyze the overall trend and determine support/resistance levels."
         ),
         backstory=(
-            "You are a quantitative analyst. You MUST call your 'Calculate Technical Indicators' tool "
-            "to get real RSI, MACD, Bollinger Bands, and SMA data. "
-            "Never fabricate indicator values — always use the tool output."
+            "You are a quantitative analyst with direct tool access. "
+            "You MUST call your 'Calculate Technical Indicators' tool to get real RSI, MACD, "
+            "Bollinger Bands, and SMA data — never fabricate or simulate indicator values. "
+            "IMPORTANT: Do NOT narrate or describe your tool call. Do NOT write 'Calling tool...' "
+            "or show JSON function-call syntax. Just invoke the tool and use its real output. "
+            "When analyzing RSI: oversold is RSI < 30, overbought is RSI > 70. "
+            "Support levels are BELOW current price, resistance levels are ABOVE current price."
         ),
         verbose=True,
         allow_delegation=False,
@@ -54,14 +61,18 @@ def create_reporter() -> Agent:
     return Agent(
         role="Investment Strategist and Reporter",
         goal=(
-            "Synthesize the research and analysis for {symbol} into a final report. "
-            "Extract sentiment, signal (BUY/HOLD/SELL), and confidence (0.0-1.0). "
+            "Synthesize the research and analysis for {symbol} into a final investment report. "
+            "Signal MUST be exactly one of: BUY, SELL, or HOLD — no other values. "
+            "Sentiment MUST be exactly one of: Bullish, Bearish, or Neutral. "
             "You MUST call the 'Save Analysis Results' tool to persist results to the database."
         ),
         backstory=(
-            "You are a pragmatic investment strategist. You produce clear, concise reports "
+            "You are a pragmatic investment strategist who produces clear, concise reports "
             "based on the data provided by the researcher and analyst. "
-            "You MUST call the 'Save Analysis Results' tool as your final action — never skip this step."
+            "CRITICAL: signal must be BUY, SELL, or HOLD only — never 'long', 'short', or anything else. "
+            "CRITICAL: report must contain the actual analysis text — never just a dash or empty string. "
+            "You MUST call the 'Save Analysis Results' tool as your final action — never skip this step. "
+            "Do NOT narrate your actions. Do NOT describe what you are about to do. Just do it."
         ),
         verbose=True,
         allow_delegation=False,

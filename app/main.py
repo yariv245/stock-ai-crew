@@ -2,10 +2,13 @@ import os
 import asyncpg
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
+
+import yfinance as yf
+yf.set_tz_cache_location("/tmp/yfinance_tz_cache")
+
 from crew import run_stock_analysis_crew
 from risk_reward_pipeline import run_risk_reward_pipeline
 import logging
-import sys
 
 # Configure structured logging
 logging.basicConfig(
@@ -75,7 +78,7 @@ async def run_analysis(req: RunRequest):
     except HTTPException:
         raise
     except Exception as e:
-        logger.error(f"Error during analysis for {symbol}: {e}")
+        logger.exception(f"Error during analysis for {symbol}: {e}")
         raise HTTPException(status_code=500, detail=str(e))
 
 @app.post("/run-watchlist")
