@@ -380,15 +380,14 @@ def _format_risk_section(r: dict) -> str:
     # Build the JSON payload that message_mapper expects
     payload = {
         # ── Trade Plan keys (picked up by trade_plan_keys set in mapper) ──
+        "confidence":             r.get("confidence"),
         "current_price":          r.get("current_price"),
+        "buy_price":              r.get("buy_price"),
+        "take_profit":            r.get("sell_price") or r.get("atr_take_profit"),
+        "stop_loss":              r.get("stop_loss") or r.get("atr_stop_loss"),
         "upside_downside_ratio":  r.get("upside_downside_ratio"),
         "atr":                    r.get("atr_14d_ewm"),
-        "stop_loss":              r.get("stop_loss") or r.get("atr_stop_loss"),
-        "take_profit":            r.get("sell_price") or r.get("atr_take_profit"),
-        "buy_price":              r.get("buy_price"),
         "risk_level":             r.get("risk_level"),
-        "confidence":             r.get("confidence"),
-        "rationale":              r.get("rationale", ""),
 
         # ── Risk Metrics keys (picked up by risk_metrics_keys set in mapper) ──
         "sharpe_ratio":           r.get("sharpe_ratio"),
@@ -396,6 +395,9 @@ def _format_risk_section(r: dict) -> str:
         "max_drawdown":           f"{r.get('max_drawdown_pct')}% (worst: {r.get('worst_date')})",
         "var_95":                 f"{r.get('var_95_pct')}%",
         "cvar":                   f"{r.get('cvar_pct')}%",
+        
+        # ── Other (rationale last) ──
+        "rationale":              r.get("rationale", ""),
     }
     return json.dumps(payload, default=str)
 
