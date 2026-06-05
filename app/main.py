@@ -8,6 +8,7 @@ yf.set_tz_cache_location("/tmp/yfinance_tz_cache")
 
 from crew import run_stock_analysis_crew
 from risk_reward_pipeline import run_risk_reward_pipeline
+import sys
 import logging
 
 # Configure structured logging
