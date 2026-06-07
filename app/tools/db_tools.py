@@ -14,10 +14,6 @@ class SaveAnalysisArgs(BaseModel):
     signal: str = Field(..., description="The trading signal, e.g., 'BUY', 'HOLD', or 'SELL'.")
     confidence: float = Field(..., description="A confidence score between 0.0 and 1.0.")
 
-class SaveRiskAnalysisArgs(BaseModel):
-    symbol: str = Field(..., description="The stock ticker symbol (e.g., 'TSLA').")
-    analysis: str = Field(..., description="The full compiled risk analysis text including tool outputs.")
-
 def run_async(coro):
     try:
         loop = asyncio.get_running_loop()
@@ -86,32 +82,3 @@ def save_analysis_results(symbol: str, report: str, sentiment: str, signal: str,
 
     return run_async(_save())
 
-@tool("Save Risk Analysis Results")
-def save_risk_analysis(symbol: str, analysis: str) -> str:
-    """Saves the risk/reward analysis results to the PostgreSQL database. You MUST call this tool to persist risk metrics."""
-    logger.info(f"🔧 TOOL CALLED: save_risk_analysis(symbol='{symbol}')")
-    async def _save():
-        try:
-            postgres_url = os.getenv("POSTGRES_URL")
-            if not postgres_url:
-                logger.error("POSTGRES_URL environment variable is missing")
-                return "POSTGRES_URL environment variable is missing"
-
-            conn = await asyncpg.connect(postgres_url)
-            try:
-                await conn.execute(
-                    '''
-                    INSERT INTO risk_analysis (symbol, analysis, created_at)
-                    VALUES ($1, $2, NOW())
-                    ''',
-                    symbol, analysis
-                )
-            finally:
-                await conn.close()
-            logger.info(f"🔧 TOOL RESULT: Successfully saved risk analysis for {symbol} to database")
-            return f"Successfully saved risk analysis for {symbol} to database."
-        except Exception as e:
-            logger.error(f"🔧 TOOL ERROR: save_risk_analysis('{symbol}'): {e}")
-            return f"Failed to save risk analysis for {symbol} to database: {str(e)}"
-
-    return run_async(_save())
