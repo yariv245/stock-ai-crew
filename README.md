@@ -1,18 +1,17 @@
-# Stock AI Crew - Project Documentation
+# CrewAI Agent - Project Documentation
 
-This document provides a comprehensive overview of the `stock-ai-crew` architecture, technology stack, agent roles, and data flows.
+This document provides a comprehensive overview of the `crewai_agent` architecture, technology stack, agent roles, and data flows.
 
 ## 1. Technology Stack
 
 The project is built on a modern, asynchronous Python stack leveraging local AI models:
 
-*   **API Framework**: [FastAPI](https://fastapi.tiangolo.com/) - Provides a high-performance REST API for triggering analysis tasks (`/run` and `/run-watchlist`).
 *   **Multi-Agent Orchestration**: [CrewAI](https://www.crewai.com/) - Orchestrates the sequential pipeline of distinct AI agents (Researcher, Analyst, Reporter).
 *   **Local LLM Integration**: [Ollama](https://ollama.ai/) - Used to run open-source models (defaulting to `llama3.1:8b`) locally, ensuring data privacy and reducing API costs.
 *   **Financial Data Retrieval**: `yfinance` - Fetches real-time and historical stock data (price, volume, news, and fundamentals).
 *   **Database**: PostgreSQL via `asyncpg` - High-performance asynchronous database driver to persist stock analysis results and risk profiles.
 *   **Data Science & Technical Analysis**: `pandas`, `pandas_ta`, and `numpy` - Used for heavy deterministic calculations of risk metrics (Sharpe, Sortino, VaR) and technical indicators.
-*   **Containerization**: Docker & Docker Compose - Used to containerize the FastAPI service and provide log viewing via Dozzle.
+*   **Containerization**: Docker & Docker Compose - Used to containerize the agent execution and provide log viewing via Dozzle.
 
 ---
 
@@ -44,9 +43,9 @@ The core analysis is performed by a CrewAI process comprising three specialized 
 
 ## 3. Execution Flows
 
-### Primary Pipeline Flow (`/run` endpoint)
+### Primary Pipeline Flow
 
-1.  **Request Reception**: FastAPI receives a `POST` request with a stock ticker symbol.
+1.  **Trigger**: The analysis is triggered for a given stock ticker symbol.
 2.  **Validation**: The symbol is validated against `yfinance` to ensure historical data exists.
 3.  **CrewAI Execution (`crew.py`)**:
     *   The 3 agents run sequentially (Researcher -> Analyst -> Reporter).
@@ -88,7 +87,18 @@ The Risk/Reward Pipeline is designed as a highly deterministic "Pre-Calculate & 
 *   **Phase 5 - Persistence & Formatting**: 
     Asynchronously saves the complete JSON risk profile to the PostgreSQL `risk_analysis` table. Finally, it serializes a clean "Risk & Reward Analysis" block and appends it to the final text report returned to the user.
 
-### Watchlist Flow (`/run-watchlist` endpoint)
-1.  **Database Query**: Connects to Postgres to retrieve all symbols in the `watchlist` table.
-2.  **Batch Processing**: Iterates through each symbol, validating it and passing it through the standard Primary Pipeline Flow.
-3.  **Aggregation**: Returns an aggregated JSON array of results or errors for the entire watchlist.
+## 4. Key Classes and Modules
+
+To enforce strict typing and deterministic outputs, the project utilizes several key Pydantic models and custom tools:
+
+### Pydantic Models (`models.py`, `stock_tasks.py`, `tools/db_tools.py`)
+*   **`ReportOutput`**: Enforces the structure of the `Reporter` agent's final output, ensuring `signal`, `sentiment`, `confidence`, and the `report` text are returned correctly.
+*   **`RiskRewardAnalysis`**: Represents the structured risk metrics (Sharpe, Sortino, Stop-Loss, Take-Profit, Upside/Downside ratio) calculated during the deterministic risk phase.
+*   **`SaveAnalysisArgs`**: Defines the required arguments for the database persistence tool.
+
+### Custom Tools (`tools/market_tools.py` & `tools/db_tools.py`)
+*   **`get_current_price_and_volume`**: Leverages `yfinance` to fetch live intraday pricing and volume metrics.
+*   **`get_recent_news`**: Integrates with `NewsAPI` to fetch the 5 most recent headlines from the last 7 days.
+*   **`get_basic_fundamentals`**: Extracts the Trailing P/E ratio, Market Cap, and upcoming Earnings Dates.
+*   **`get_technical_indicators`**: Uses `pandas_ta` to compute RSI(14), MACD, Bollinger Bands, SMAs (50, 200), and short-term support/resistance boundaries.
+*   **`save_analysis_results`**: An asynchronous tool (running securely within a thread worker) that inserts the final results directly into the PostgreSQL `analysis_results` and `signals` tables via `asyncpg`.
