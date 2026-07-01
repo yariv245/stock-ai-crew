@@ -1,6 +1,9 @@
 from pydantic import BaseModel
 from typing import Optional
 
+class RunRequest(BaseModel):
+    symbol: str
+
 class RiskRewardAnalysis(BaseModel):
     symbol: str
     upside_downside_ratio: Optional[float] = None

@@ -1,8 +1,8 @@
 import os
 import logging
 from crewai import Agent, LLM
-from tools.market_tools import get_current_price_and_volume, get_recent_news, get_basic_fundamentals, get_technical_indicators
-from tools.db_tools import save_analysis_results
+from .tools.market_tools import get_current_price_and_volume, get_recent_news, get_basic_fundamentals, get_technical_indicators
+from .tools.db_tools import save_analysis_results
 
 logger = logging.getLogger(__name__)
 

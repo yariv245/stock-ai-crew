@@ -1,8 +1,8 @@
 import logging
 import re
 from crewai import Crew, Process
-from agents import create_researcher, create_analyst, create_reporter
-from stock_tasks import research_task, analysis_task, report_task
+from .agents import create_researcher, create_analyst, create_reporter
+from .tasks import research_task, analysis_task, report_task
 
 logger = logging.getLogger(__name__)
 
