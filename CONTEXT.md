@@ -40,10 +40,10 @@ All market data and news is **fetched via live tool calls during crew execution*
 | **OS** | Debian 13 (Trixie) |
 | **Python** | 3.13 |
 | **Runtime** | Docker + docker-compose |
-| **Internal IP** | `192.168.0.113` |
+| **Internal IP** | set per deployment |
 | **Port** | `8001` (maps to container port `8000`) |
 | **Repo** | `https://github.com/yariv245/stock-ai-crew` |
-| **Log viewer** | Dozzle at `http://192.168.0.113:8080` |
+| **Log viewer** | Dozzle at `http://localhost:8080` |
 
 ---
 
@@ -53,11 +53,11 @@ All secrets live in `.env` (gitignored). Use `.env.example` as the template.
 
 | Variable | Description | Example |
 |---|---|---|
-| `OLLAMA_URL` | Ollama API base URL | `http://192.168.0.135:11434` |
+| `OLLAMA_URL` | Ollama API base URL | `http://localhost:11434` |
 | `OLLAMA_MODEL` | Primary model for all agents | `llama3.1:8b` |
 | `OLLAMA_MODEL_FAST` | Fast model for lightweight tasks | `phi4-mini` |
-| `POSTGRES_URL` | PostgreSQL connection string | `postgresql://stockai:pass@192.168.0.xxx:5432/stockai` |
-| `REDIS_URL` | Redis connection string | `redis://192.168.0.xxx:6379/0` |
+| `POSTGRES_URL` | PostgreSQL connection string | `postgresql://stockai:pass@localhost:5432/stockai` |
+| `REDIS_URL` | Redis connection string | `redis://localhost:6379/0` |
 | `NEWS_API_KEY` | NewsAPI.org key (free tier, 100 req/day) | `abc123...` |
 
 > **Note:** `OPENAI_API_KEY` is **not** required. The `.env.example` does not include it, and the codebase uses `ollama/` provider directly via `crewai.LLM`.
@@ -150,7 +150,7 @@ All agents are defined in `app/agents.py`. Each calls `get_llm()` which reads `O
 from crewai import LLM
 
 def get_llm(model_env_var="OLLAMA_MODEL", agent_role="Unknown"):
-    ollama_url = os.getenv("OLLAMA_URL", "http://192.168.0.135:11434")
+    ollama_url = os.getenv("OLLAMA_URL", "http://localhost:11434")
     model_name = os.getenv(model_env_var, "llama3.1:8b")
     return LLM(model=f"ollama/{model_name}", base_url=ollama_url)
 ```
@@ -285,18 +285,18 @@ git pull && docker compose up --build -d
 ### View Logs
 ```bash
 docker compose logs -f
-# or via Dozzle at http://192.168.0.113:8080
+# or via Dozzle at http://localhost:8080
 ```
 
 ### Health Check from Windows PowerShell
 ```powershell
-Invoke-RestMethod -Uri "http://192.168.0.113:8001/health"
+Invoke-RestMethod -Uri "http://localhost:8001/health"
 # Expected: status=ok, postgres=connected, ollama=connected
 ```
 
 ### Test Full Pipeline
 ```powershell
-Invoke-RestMethod -Uri "http://192.168.0.113:8001/run" -Method POST -ContentType "application/json" -Body '{"symbol":"AAPL"}'
+Invoke-RestMethod -Uri "http://localhost:8001/run" -Method POST -ContentType "application/json" -Body '{"symbol":"AAPL"}'
 ```
 
 ---
@@ -317,9 +317,9 @@ Invoke-RestMethod -Uri "http://192.168.0.113:8001/run" -Method POST -ContentType
 
 | Service | Repo | Internal URL | Purpose |
 |---|---|---|---|
-| FastAPI + Telegram Bot | `stock-ai-agent` | `http://192.168.0.xxx:8000` | User interface, quick signals, watchlist |
-| Ollama LLM | VM-101 | `http://192.168.0.135:11434` | LLM inference engine |
-| PostgreSQL + Redis | LXC-201 | `192.168.0.xxx:5432 / 6379` | Persistence + caching |
+| FastAPI + Telegram Bot | `stock-ai-agent` | `http://localhost:8000` | User interface, quick signals, watchlist |
+| Ollama LLM | VM-101 | `http://localhost:11434` | LLM inference engine |
+| PostgreSQL + Redis | LXC-201 | `localhost:5432 / 6379` | Persistence + caching |
 
 ---
 

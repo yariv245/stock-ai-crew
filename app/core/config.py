@@ -19,6 +19,6 @@ def setup_yfinance():
 
 class Settings:
     POSTGRES_URL: str = os.getenv("POSTGRES_URL", "")
-    OLLAMA_URL: str = os.getenv("OLLAMA_URL", "http://192.168.0.135:11434")
+    OLLAMA_URL: str = os.getenv("OLLAMA_URL", "http://localhost:11434")
 
 settings = Settings()

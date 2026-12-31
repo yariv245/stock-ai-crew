@@ -48,7 +48,7 @@ graph TD
 Ensure you have the following installed and running in your environment:
 - **Python**: version `3.13` (if running locally without Docker)
 - **Docker & Docker Compose**: (if running containerized)
-- **Ollama VM**: Running at accessible internal IP (e.g. `192.168.0.135:11434`) with `llama3.1:8b` pulled.
+- **Ollama VM**: Reachable from the container (e.g. `localhost:11434`) with `llama3.1:8b` pulled.
 - **PostgreSQL Database**: Accessible internal instance.
 - **NewsAPI Key**: Register a free API key at [NewsAPI.org](https://newsapi.org/) (for stock news headlines).
 
@@ -63,11 +63,11 @@ Ensure you have the following installed and running in your environment:
 
 2. Edit [.env](.env) and populate the values:
    ```ini
-   OLLAMA_URL=http://192.168.0.135:11434
+   OLLAMA_URL=http://localhost:11434
    OLLAMA_MODEL=llama3.1:8b
    OLLAMA_MODEL_FAST=phi4-mini
-   POSTGRES_URL=postgresql://stockai:your_db_password@192.168.0.xxx:5432/stockai
-   REDIS_URL=redis://192.168.0.xxx:6379/0
+   POSTGRES_URL=postgresql://stockai:your_db_password@localhost:5432/stockai
+   REDIS_URL=redis://localhost:6379/0
    NEWS_API_KEY=your_news_api_key_here
    ```
 

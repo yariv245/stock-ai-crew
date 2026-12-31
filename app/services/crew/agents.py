@@ -7,7 +7,7 @@ from .tools.db_tools import save_analysis_results
 logger = logging.getLogger(__name__)
 
 def get_llm(model_env_var="OLLAMA_MODEL", agent_role="Unknown"):
-    ollama_url = os.getenv("OLLAMA_URL", "http://192.168.0.135:11434")
+    ollama_url = os.getenv("OLLAMA_URL", "http://localhost:11434")
     model_name = os.getenv(model_env_var, "llama3.1:8b")
     logger.info(f"Agent '{agent_role}' configured to use model: {model_name}")
     return LLM(model=f"ollama/{model_name}", base_url=ollama_url)
