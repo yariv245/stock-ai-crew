@@ -10,7 +10,7 @@ So locally, run from inside `app/` (do NOT use `uvicorn app.main:app` from the r
 
 ```powershell
 Set-Location app
-$env:OLLAMA_URL="http://192.168.0.135:11434"; $env:OLLAMA_MODEL="llama3.1:8b"; $env:POSTGRES_URL="postgresql://stockai:pass@<host>:5432/stockai"
+$env:OLLAMA_URL="http://localhost:11434"; $env:OLLAMA_MODEL="llama3.1:8b"; $env:POSTGRES_URL="postgresql://stockai:pass@<host>:5432/stockai"
 uvicorn main:app --reload --port 8000
 ```
 
@@ -49,6 +49,6 @@ CONTEXT.md describes an obsolete flat layout (`app/agents.py`, `app/stock_tasks.
 
 ## Deployment
 
-- `.github/workflows/deploy.yml` — builds + deploys via **self-hosted** GH Actions runner on pushes to `master` (creates `.env` from GitHub secrets). Not a CI test pipeline.
+- No CI/CD workflow: the old self-hosted deploy workflow was removed. Deploy manually with docker compose.
 - docker-compose maps container port `8000` → host `8001`; Dozzle log viewer on host `8080`.
 - Build/run: `docker compose up --build -d`. Rebuild after code changes: `docker compose up --build -d`.

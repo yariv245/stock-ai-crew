@@ -48,10 +48,8 @@ temperature trade-price decision.
 **Deployment / Infra**
 - **Docker + docker-compose**: `docker-compose.yml` runs the app (container port `8000` → host `8001`)
   plus a **Dozzle** log viewer (host `8080`). `.env` file is passed via `env_file:`.
-- **CI/CD**: `.github/workflows/deploy.yml` — a **self-hosted** GitHub Actions runner on the Proxmox
-  host. On push to `master`, it writes a `.env` from GitHub Secrets and runs `docker compose up -d --build`.
-  This is a deploy pipeline, **not** a test/lint gate.
-- Single Ollama VM (`192.168.0.135:11434`) and PostgreSQL instance are external dependencies.
+- **CI/CD**: none. The old self-hosted deploy workflow was removed when the homelab was retired.
+- Single Ollama instance and PostgreSQL instance are external dependencies.
 
 ---
 
